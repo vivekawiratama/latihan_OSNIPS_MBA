@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Latihan OSN IPS - Bahni</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; min-height: 100vh; }
+
+  .header {
+    background: linear-gradient(135deg, #1a56db, #0e9f6e);
+    color: white;
+    padding: 20px;
+    text-align: center;
+  }
+  .header h1 { font-size: 22px; font-weight: 700; }
+  .header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+  .menu { padding: 20px; }
+  .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+
+  .set-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .set-card:hover { border-color: #1a56db; transform: translateY(-2px); }
+  .set-card .icon { font-size: 32px; margin-bottom: 8px; }
+  .set-card .title { font-size: 14px; font-weight: 700; color: #1a56db; }
+  .set-card .subtitle { font-size: 11px; color: #6b7280; margin-top: 4px; }
+  .set-card .count { font-size: 12px; color: #0e9f6e; font-weight: 600; margin-top: 6px; }
+
+  .quiz-container { display: none; padding: 16px; }
+  .quiz-header {
+    background: white;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .quiz-title { font-size: 15px; font-weight: 700; color: #111827; }
+  .quiz-progress { font-size: 13px; color: #6b7280; }
+
+  .progress-bar-wrap { height: 6px; background: #e5e7eb; border-radius: 99px; margin-bottom: 12px; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #1a56db, #0e9f6e); border-radius: 99px; transition: width 0.4s; }
+
+  .question-card {
+    background: white;
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .question-num { font-size: 11px; font-weight: 700; color: #1a56db; text-transform: uppercase; letter-spacing: 0.5px; }
+  .question-text { font-size: 15px; color: #111827; margin-top: 8px; line-height: 1.5; font-weight: 500; }
+
+  .options { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    padding: 12px 14px;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #374151;
+    transition: all 0.15s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .option:hover { border-color: #1a56db; background: #eff6ff; }
+  .option .opt-label {
+    font-weight: 700;
+    color: #1a56db;
+    min-width: 20px;
+    font-size: 14px;
+  }
+  .option.selected { border-color: #1a56db; background: #eff6ff; }
+  .option.correct { border-color: #0e9f6e; background: #f0fdf4; }
+  .option.correct .opt-label { color: #0e9f6e; }
+  .option.wrong { border-color: #ef4444; background: #fef2f2; }
+  .option.wrong .opt-label { color: #ef4444; }
+  .option.show-correct { border-color: #0e9f6e; background: #f0fdf4; }
+  .option.show-correct .opt-label { color: #0e9f6e; }
+  .option.disabled { pointer-events: none; }
+
+  .explanation {
+    display: none;
+    margin-top: 12px;
+    padding: 12px;
+    background: #f0fdf4;
+    border-radius: 8px;
+    border-left: 3px solid #0e9f6e;
+    font-size: 13px;
+    color: #166534;
+    line-height: 1.6;
+  }
+  .explanation.show { display: block; }
+  .explanation strong { color: #14532d; }
+
+  .nav-buttons { display: flex; gap: 10px; margin-top: 4px; }
+  .btn {
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: #1a56db; color: white; flex: 1; }
+  .btn-primary:hover { background: #1e429f; }
+  .btn-secondary { background: #f3f4f6; color: #374151; }
+  .btn-secondary:hover { background: #e5e7eb; }
+  .btn:disabled { opacity: 0.5; pointer-events: none; }
+
+  .score-screen {
+    display: none;
+    padding: 20px;
+    text-align: center;
+  }
+  .score-card {
+    background: white;
+    border-radius: 16px;
+    padding: 30px 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  }
+  .score-big { font-size: 64px; font-weight: 800; }
+  .score-label { font-size: 15px; color: #6b7280; margin-top: 4px; }
+  .score-grade {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 12px 0;
+    padding: 8px 20px;
+    border-radius: 99px;
+    display: inline-block;
+  }
+  .grade-a { background: #f0fdf4; color: #166534; }
+  .grade-b { background: #eff6ff; color: #1e429f; }
+  .grade-c { background: #fffbeb; color: #92400e; }
+  .grade-d { background: #fef2f2; color: #991b1b; }
+  .score-detail { font-size: 14px; color: #374151; margin-top: 8px; }
+
+  .review-section { margin-top: 20px; text-align: left; }
+  .review-item {
+    background: white;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .review-item.right { border-left: 3px solid #0e9f6e; }
+  .review-item.wrong { border-left: 3px solid #ef4444; }
+  .review-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 99px;
+    display: inline-block;
+    margin-bottom: 6px;
+  }
+  .badge-right { background: #f0fdf4; color: #166534; }
+  .badge-wrong { background: #fef2f2; color: #991b1b; }
+
+  .menu-section-title { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 4px; }
+  .menu-section-sub { font-size: 13px; color: #6b7280; }
+
+  .timer {
+    background: #fef3c7;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #92400e;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .timer.warning { background: #fef2f2; color: #991b1b; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🎓 Latihan OSN IPS Bahni</h1>
+  <p>SD Kelas 5 — Persiapan OSN IPS 2025</p>
+</div>
+
+<!-- MENU -->
+<div class="menu" id="menuScreen">
+  <p class="menu-section-title" style="margin-top:8px">Pilih Set Latihan</p>
+  <p class="menu-section-sub">Kerjakan pelan-pelan, baca soal baik-baik ya!</p>
+  <div class="set-grid">
+    <div class="set-card" onclick="startSet(0)">
+      <div class="icon">🗺️</div>
+      <div class="title">Set 1</div>
+      <div class="subtitle">Geografi & Kenampakan Alam</div>
+      <div class="count">15 soal</div>
+    </div>
+    <div class="set-card" onclick="startSet(1)">
+      <div class="icon">🤝</div>
+      <div class="title">Set 2</div>
+      <div class="subtitle">Masyarakat & Sosial Budaya</div>
+      <div class="count">15 soal</div>
+    </div>
+    <div class="set-card" onclick="startSet(2)">
+      <div class="icon">💰</div>
+      <div class="title">Set 3</div>
+      <div class="subtitle">Ekonomi & Perdagangan</div>
+      <div class="count">15 soal</div>
+    </div>
+    <div class="set-card" onclick="startSet(3)">
+      <div class="icon">🏰</div>
+      <div class="title">Set 4</div>
+      <div class="subtitle">Sejarah Indonesia</div>
+      <div class="count">15 soal</div>
+    </div>
+    <div class="set-card" onclick="startSet(4)">
+      <div class="icon">🔬</div>
+      <div class="title">Set 5</div>
+      <div class="subtitle">Metode Ilmiah & Penelitian</div>
+      <div class="count">10 soal</div>
+    </div>
+    <div class="set-card" onclick="startSet(5)">
+      <div class="icon">⚡</div>
+      <div class="title">CAMPUR</div>
+      <div class="subtitle">Semua topik, acak!</div>
+      <div class="count">20 soal</div>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="quiz-container" id="quizScreen">
+  <div class="quiz-header">
+    <div>
+      <div class="quiz-title" id="quizTitle">Set Latihan</div>
+      <div class="quiz-progress" id="quizProgress">Soal 1 dari 15</div>
+    </div>
+    <div class="timer" id="timer">⏱ 00:00</div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div id="questionArea"></div>
+  <div class="nav-buttons">
+    <button class="btn btn-secondary" id="btnBack" onclick="goBack()">← Kembali</button>
+    <button class="btn btn-primary" id="btnNext" onclick="goNext()">Selanjutnya →</button>
+  </div>
+</div>
+
+<!-- SCORE -->
+<div class="score-screen" id="scoreScreen">
+  <div class="score-card">
+    <div style="font-size:48px" id="scoreEmoji">🎉</div>
+    <div class="score-big" id="scoreBig" style="color:#1a56db">0</div>
+    <div class="score-label" id="scoreLabel">dari 15 soal benar</div>
+    <div class="score-grade" id="scoreGrade">Bagus!</div>
+    <div class="score-detail" id="scoreDetail"></div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-secondary" style="flex:1" onclick="showReview()">📋 Lihat Pembahasan</button>
+      <button class="btn btn-primary" style="flex:1" onclick="backToMenu()">🏠 Menu Utama</button>
+    </div>
+  </div>
+  <div class="review-section" id="reviewSection" style="display:none"></div>
+</div>
+
+<script>
+const SETS = {
+  names: ["Set 1: Geografi & Kenampakan Alam","Set 2: Masyarakat & Sosial Budaya","Set 3: Ekonomi & Perdagangan","Set 4: Sejarah Indonesia","Set 5: Metode Ilmiah","Soal Campur Acak"],
+
+  0: [
+    {q:"Pulau Sulawesi berada di sebelah timur Pulau Kalimantan dan sebelah barat Papua. Posisi geografis ini menunjukkan bahwa Indonesia ...",opts:["Terletak di benua Australia","Terjepit dua benua dan dua samudra","Hanya memiliki satu zona waktu","Tidak memiliki laut dalam"],ans:1,expl:"Indonesia terletak di antara Benua Asia dan Australia, serta Samudra Hindia dan Pasifik. Posisi ini membuat Indonesia disebut berada di persimpangan dua benua dan dua samudra."},
+    {q:"Seseorang menemukan peta dengan garis bujur dan lintang yang lengkap. Untuk mengetahui waktu setempat, ia harus memperhatikan garis ...",opts:["Lintang","Bujur","Kontur","Equator"],ans:1,expl:"Garis bujur (meridian) digunakan untuk menentukan zona waktu. Semakin ke timur posisinya, semakin cepat waktunya. Indonesia memiliki 3 zona waktu (WIB, WITA, WIT) berdasarkan garis bujur."},
+    {q:"Pulau Papua dikenal memiliki jenis burung Cendrawasih yang unik. Fenomena ini menunjukkan bahwa ...",opts:["Sumber daya alam Papua lebih sedikit","Papua tidak cocok untuk pertanian","Setiap wilayah memiliki keanekaragaman hayati berbeda","Burung tersebut hanya bisa hidup di kebun binatang"],ans:2,expl:"Setiap wilayah di Indonesia memiliki flora dan fauna khas yang berbeda-beda, disesuaikan dengan kondisi alam setempat. Cendrawasih adalah fauna endemik Papua."},
+    {q:"Di daerah pegunungan sering terjadi longsor saat musim hujan. Masyarakat setempat lebih cocok berprofesi sebagai ...",opts:["Petani padi sawah","Penambang batu","Petani hortikultura dengan terasering","Nelayan tradisional"],ans:2,expl:"Di pegunungan, lahan berbukit-bukit tidak cocok untuk sawah. Terasering (sengkedan) digunakan untuk mencegah longsor sekaligus cocok untuk hortikultura (sayuran, buah, bunga)."},
+    {q:"Angin muson barat membawa hujan ke sebagian besar wilayah Indonesia. Kondisi ini paling memengaruhi kegiatan masyarakat dalam bidang ...",opts:["Perdagangan internasional","Pembangunan jalan tol","Pertanian dan perikanan","Pendidikan dan kesehatan"],ans:2,expl:"Angin muson barat (Oktober-April) membawa musim hujan yang sangat berpengaruh pada pertanian (masa tanam) dan perikanan (cuaca laut)."},
+    {q:"Indonesia berada di antara dua benua dan dua samudra. Letak geografis ini membuat Indonesia ...",opts:["Memiliki satu musim sepanjang tahun","Memiliki keragaman budaya dan flora-fauna yang sangat kaya","Tidak pernah mengalami bencana alam","Tidak memiliki sumber daya alam"],ans:1,expl:"Letak di antara dua benua dan dua samudra membuat Indonesia menjadi jalur lalu lintas dunia, mempertemukan berbagai budaya, dan memiliki iklim tropis yang mendukung keanekaragaman hayati."},
+    {q:"Jika sebuah daerah di Indonesia sering mengalami banjir saat musim hujan, gejala alam apa yang kemungkinan besar menyebabkan hal tersebut?",opts:["Gunung meletus","Tsunami","Curah hujan tinggi dan sungai meluap","Angin kencang"],ans:2,expl:"Banjir saat musim hujan umumnya disebabkan oleh curah hujan yang tinggi melebihi kapasitas sungai dan tanah, sehingga air meluap ke permukiman."},
+    {q:"Seorang nelayan yang hidup di daerah pesisir akan sangat dipengaruhi oleh bentang alam wilayahnya, karena ...",opts:["Bentang alam pesisir menyediakan ikan dan sumber daya laut","Bentang alam pegunungan membuat nelayan mudah menangkap ikan","Bentang alam dataran tinggi membuat nelayan lebih banyak menangkap ikan","Bentang alam gurun lebih cocok untuk nelayan"],ans:0,expl:"Nelayan tinggal di pesisir karena mudah mengakses laut. Bentang alam pesisir menyediakan berbagai hasil laut seperti ikan, udang, rumput laut, dan lainnya."},
+    {q:"Keanekaragaman hayati di Indonesia sangat penting untuk menjaga keseimbangan ekosistem. Jika suatu jenis tumbuhan langka punah, yang terjadi adalah ...",opts:["Semua hewan akan langsung mati","Ekosistem bisa terganggu karena rantai makanan tidak seimbang","Tumbuhan lain akan menggantikannya secara otomatis","Tidak berpengaruh apa-apa"],ans:1,expl:"Setiap makhluk hidup memiliki peran dalam rantai makanan. Jika satu spesies punah, hewan yang bergantung padanya akan kekurangan makanan, sehingga rantai makanan terganggu."},
+    {q:"Sumber daya alam yang dimanfaatkan secara berkelanjutan akan ...",opts:["Habis dalam waktu cepat","Tetap tersedia untuk generasi sekarang dan yang akan datang","Tidak pernah habis meskipun digunakan terus-menerus tanpa aturan","Membuat lingkungan menjadi rusak"],ans:1,expl:"Pembangunan berkelanjutan artinya memanfaatkan sumber daya alam dengan bijak agar tetap tersedia untuk generasi mendatang. Contohnya: hutan ditebang lalu ditanam kembali."},
+    {q:"Salah satu dampak eksploitasi hutan secara berlebihan adalah ...",opts:["Meningkatnya pendapatan negara","Bertambahnya lapangan kerja","Rusaknya habitat flora dan fauna","Menurunnya tingkat konsumsi"],ans:2,expl:"Penebangan hutan secara berlebihan merusak ekosistem hutan, menghilangkan habitat satwa liar, memicu banjir dan longsor, serta mengancam keanekaragaman hayati."},
+    {q:"Masyarakat yang tinggal di daerah dataran tinggi biasanya tinggal berjauhan karena ...",opts:["Daerahnya padat penduduk","Kontur tanah yang rata","Tanahnya mudah longsor dan berbukit-bukit","Dekat dengan pusat kota"],ans:2,expl:"Topografi yang berbukit dan curam di dataran tinggi membuat pemukiman tersebar dan berjauhan. Tanah miring juga rawan longsor sehingga tidak semua area aman untuk dihuni."},
+    {q:"Sungai besar seperti Kapuas di Kalimantan digunakan masyarakat untuk ...",opts:["Berkebun di pegunungan","Transportasi, sumber air, dan menangkap ikan","Menambang batu bara","Membangun perkantoran"],ans:1,expl:"Sungai-sungai besar di Kalimantan seperti Kapuas berfungsi sebagai jalur transportasi utama, sumber air bersih, dan tempat mencari ikan bagi masyarakat setempat."},
+    {q:"Indonesia dikenal memiliki banyak pelabuhan dan wilayah laut yang luas. Kondisi ini menunjukkan bahwa Indonesia memiliki potensi besar dalam bidang ...",opts:["Perdagangan darat","Industri tekstil","Ekonomi maritim","Teknologi luar angkasa"],ans:2,expl:"Dengan luas laut lebih dari 2/3 wilayahnya dan ribuan pulau, Indonesia sangat potensial dalam ekonomi maritim: perikanan, pariwisata bahari, dan jalur perdagangan laut."},
+    {q:"Jika daerah pesisir di Indonesia mengalami kenaikan permukaan air laut, dampak yang mungkin terjadi adalah ...",opts:["Semua penduduk menjadi kaya mendadak","Terjadinya perubahan wilayah pesisir dan mengancam mata pencaharian nelayan","Perubahan sosial yang sangat cepat tanpa dampak fisik","Tidak ada perubahan apa-apa di wilayah tersebut"],ans:1,expl:"Kenaikan permukaan laut akibat pemanasan global bisa menggenangi wilayah pesisir, merusak tambak dan rumah nelayan, serta mengancam sumber penghidupan masyarakat pantai."}
+  ],
+
+  1: [
+    {q:"Di sebuah kampung, warga yang baru pindah akhirnya ikut dalam kegiatan ronda malam. Ini merupakan bentuk ...",opts:["Konflik sosial","Asimilasi","Disintegrasi","Persaingan"],ans:1,expl:"Asimilasi adalah proses di mana seseorang atau kelompok menyesuaikan diri dengan budaya atau kebiasaan lingkungan barunya. Warga baru yang ikut ronda malam adalah contoh asimilasi sosial."},
+    {q:"Ketika siswa dari berbagai suku bekerja sama membuat pentas seni, hal ini menunjukkan bahwa keberagaman bisa ...",opts:["Memicu konflik","Menimbulkan segregasi","Menghambat komunikasi","Mempererat persatuan"],ans:3,expl:"Kerja sama antarsuku dalam satu kegiatan membuktikan bahwa perbedaan suku dan budaya bukan halangan, justru bisa memperkuat persatuan dan saling menghargai."},
+    {q:"Di pasar tradisional, penjual menggunakan bahasa daerah masing-masing. Hal ini menunjukkan ...",opts:["Kurangnya pendidikan formal","Rendahnya kesadaran kebangsaan","Wujud nyata dari keragaman budaya","Perlu diberlakukan satu bahasa wajib"],ans:2,expl:"Penggunaan bahasa daerah di kehidupan sehari-hari seperti pasar tradisional merupakan wujud nyata keragaman budaya Indonesia yang patut dijaga dan dilestarikan."},
+    {q:"Upacara adat yang berbeda-beda di setiap daerah menunjukkan bahwa Indonesia ...",opts:["Sulit mencapai kemajuan","Memiliki potensi konflik tinggi","Tidak memiliki budaya nasional","Kaya akan tradisi dan budaya"],ans:3,expl:"Keanekaragaman upacara adat dari Sabang sampai Merauke mencerminkan kekayaan budaya Indonesia. Ini adalah kebanggaan bangsa, bukan hambatan."},
+    {q:"Anak-anak lebih sering menggunakan gadget daripada bermain tradisional. Perubahan ini terjadi karena ...",opts:["Gagalnya pendidikan keluarga","Pengaruh modernisasi dan globalisasi","Larangan pemerintah terhadap permainan tradisional","Berkurangnya waktu belajar"],ans:1,expl:"Globalisasi membawa teknologi digital yang mengubah cara anak bermain dan bersosialisasi. Ini adalah pengaruh modernisasi yang perlu disikapi dengan bijak."},
+    {q:"Nilai dan norma dalam masyarakat berguna untuk ...",opts:["Membuat semua orang sama persis dalam segala hal","Memberi pedoman agar masyarakat dapat hidup rukun dan tertib","Menyebabkan pertengkaran antarwarga","Membatasi kreativitas seseorang"],ans:1,expl:"Nilai dan norma berfungsi sebagai pedoman perilaku agar masyarakat hidup tertib, saling menghormati, dan harmonis. Tanpa norma, masyarakat akan kacau."},
+    {q:"Di sebuah desa ada aturan tidak tertulis bahwa anak-anak harus membantu orang tua setelah pulang sekolah. Aturan ini merupakan contoh ...",opts:["Norma hukum","Nilai ekonomi","Norma sosial","Undang-undang adat"],ans:2,expl:"Norma sosial adalah aturan tidak tertulis yang berlaku dalam masyarakat berdasarkan kebiasaan dan kesepakatan bersama. Berbeda dengan norma hukum yang tertulis dan ada sanksi resmi."},
+    {q:"Seorang siswa yang aktif dalam kegiatan gotong royong menunjukkan ...",opts:["Tidak peduli terhadap lingkungan sekitar","Peran sosial yang baik dan tanggung jawab terhadap komunitas","Hanya ingin terlihat baik oleh guru","Malas melakukan pekerjaan sendiri"],ans:1,expl:"Gotong royong mencerminkan kesadaran sosial dan tanggung jawab terhadap lingkungan. Siswa yang aktif gotong royong memiliki jiwa sosial yang tinggi."},
+    {q:"Ketika seseorang membantu tetangganya yang sedang sakit tanpa diminta, hal tersebut menunjukkan ...",opts:["Interaksi sosial yang positif dan empati","Sikap acuh tak acuh","Hanya mencari keuntungan pribadi","Tidak tahu norma sosial"],ans:0,expl:"Membantu tanpa diminta mencerminkan empati dan interaksi sosial yang positif — salah satu nilai luhur dalam budaya Indonesia yang perlu terus dijaga."},
+    {q:"Proses sosial yang membuat budaya baru muncul dan dikenal masyarakat disebut ...",opts:["Asimilasi","Inovasi sosial","Konflik sosial","Difusi budaya"],ans:3,expl:"Difusi budaya adalah penyebaran unsur budaya dari satu kelompok ke kelompok lain. Contoh: masuknya makanan asing ke Indonesia yang lama-lama dikenal dan disukai masyarakat."},
+    {q:"Perbedaan adat dan kebiasaan di berbagai daerah di Indonesia menunjukkan adanya ...",opts:["Keragaman sosial budaya","Ketidakaturan masyarakat","Konflik terus-menerus","Keseragaman budaya"],ans:0,expl:"Perbedaan adat istiadat dan kebiasaan antar daerah merupakan bukti keragaman sosial budaya Indonesia yang terbentuk karena perbedaan kondisi alam, sejarah, dan pengaruh luar."},
+    {q:"Contoh interaksi sosial yang baik di lingkungan sekolah adalah ...",opts:["Saling menghormati dan bekerja sama dalam kelompok","Mengabaikan teman yang berbeda pendapat","Berdebat tanpa mencari solusi","Mencontek saat ujian"],ans:0,expl:"Interaksi sosial yang baik ditandai dengan sikap saling menghormati, toleran, dan mampu bekerja sama meski berbeda pendapat atau latar belakang."},
+    {q:"Ketika masyarakat menjaga budaya tradisional sambil menerima teknologi modern, hal ini menunjukkan adanya ...",opts:["Konflik budaya","Penolakan terhadap kemajuan","Akulturasi dan adaptasi","Monopoli sosial"],ans:2,expl:"Akulturasi adalah proses perpaduan dua budaya yang saling memengaruhi tanpa menghilangkan identitas asli. Menerima teknologi modern sambil menjaga tradisi adalah contoh akulturasi yang sehat."},
+    {q:"Dalam sebuah komunitas seni, anggota baru diajarkan cara membuat batik oleh anggota lama. Proses ini disebut...",opts:["Akomodasi","Asimilasi","Sosialisasi","Diferensiasi"],ans:2,expl:"Sosialisasi adalah proses di mana seseorang belajar nilai, norma, dan keterampilan dari lingkungannya. Mengajarkan batik kepada anggota baru adalah bentuk sosialisasi budaya."},
+    {q:"Apa yang terjadi jika norma sosial tidak dipatuhi oleh masyarakat dalam kehidupan sehari-hari?",opts:["Masyarakat menjadi lebih modern","Hubungan sosial semakin erat","Muncul kekacauan dan konflik sosial","Norma lama akan digantikan"],ans:2,expl:"Norma sosial menjaga ketertiban hidup bersama. Jika diabaikan, bisa timbul ketidaktertiban, konflik, dan ketidakpercayaan antaranggota masyarakat."}
+  ],
+
+  2: [
+    {q:"Banyak masyarakat lebih suka membeli produk luar negeri. Dampak negatif dari hal ini adalah ...",opts:["Meningkatkan ekspor","Menurunnya nilai tukar rupiah","Produk lokal makin diminati","Kemandirian ekonomi meningkat"],ans:1,expl:"Jika masyarakat lebih banyak membeli produk impor daripada produk lokal, permintaan terhadap mata uang asing meningkat, sehingga nilai tukar rupiah bisa melemah."},
+    {q:"Indonesia menjual hasil tambang ke Jepang dan membeli mobil dari Jepang. Kegiatan ini menunjukkan bentuk ...",opts:["Swasembada pangan","Ekspor-impor","Subsidi silang","Kolonialisme ekonomi"],ans:1,expl:"Ekspor adalah menjual barang ke negara lain, impor adalah membeli barang dari negara lain. Kegiatan Indonesia dengan Jepang tersebut adalah contoh ekspor-impor."},
+    {q:"Seorang petani menanam padi dan menjual hasil panennya ke pasar. Dalam sistem ekonomi, petani berperan sebagai ...",opts:["Konsumen dan distributor","Produsen dan konsumen","Investor dan pengawas","Distributor dan investor"],ans:1,expl:"Petani yang menanam (menghasilkan) padi berperan sebagai produsen. Saat membeli kebutuhan sehari-hari, ia juga berperan sebagai konsumen."},
+    {q:"Uang lebih disukai daripada sistem barter karena ...",opts:["Lebih mudah dibakar","Tidak dapat dipalsukan","Memiliki nilai tetap selamanya","Memudahkan transaksi dengan nilai pasti"],ans:3,expl:"Kelemahan barter adalah kesulitan menentukan nilai tukar dan mencari orang yang mau bertukar. Uang memudahkan transaksi karena memiliki nilai yang sudah ditetapkan dan diterima semua pihak."},
+    {q:"Pembangunan ekonomi berkelanjutan menekankan pentingnya ...",opts:["Mengutamakan keuntungan jangka pendek","Menguras sumber daya alam secepat mungkin","Menjaga keseimbangan antara ekonomi dan lingkungan","Menghindari inovasi dan teknologi"],ans:2,expl:"Pembangunan berkelanjutan (sustainable development) berarti memenuhi kebutuhan saat ini tanpa mengorbankan kemampuan generasi mendatang untuk memenuhi kebutuhannya sendiri."},
+    {q:"Ketika Indonesia menjalin kerja sama ekonomi dengan negara ASEAN lain, salah satu dampak positif yang dirasakan adalah ...",opts:["Ketergantungan terhadap satu negara","Terhambatnya perdagangan lokal","Masuknya barang-barang lebih kompetitif","Berkurangnya pilihan produk"],ans:2,expl:"Kerja sama ekonomi ASEAN membuka pasar bebas antar negara anggota, sehingga berbagai produk berkualitas tinggi dengan harga bersaing bisa masuk ke Indonesia."},
+    {q:"Salah satu alasan pentingnya kegiatan ekspor bagi Indonesia adalah ...",opts:["Mengurangi jumlah pekerja","Menurunkan produksi dalam negeri","Meningkatkan ketergantungan luar negeri","Mendapatkan devisa untuk negara"],ans:3,expl:"Ekspor menghasilkan devisa (mata uang asing) yang digunakan untuk membayar impor dan membiayai pembangunan. Semakin besar ekspor, semakin besar cadangan devisa Indonesia."},
+    {q:"Indonesia dikenal sebagai negara agraris dan maritim. Hal ini seharusnya menjadi kekuatan utama untuk ...",opts:["Meningkatkan produksi kendaraan","Mengurangi produksi pangan","Memajukan sektor pertanian dan kelautan","Mengimpor hasil laut dari luar negeri"],ans:2,expl:"Sebagai negara agraris (banyak lahan pertanian) dan maritim (luas lautan), potensi terbesar Indonesia ada di sektor pertanian dan kelautan yang harus dikembangkan secara optimal."},
+    {q:"Negara-negara ASEAN berperan penting dalam ekonomi global dengan cara ...",opts:["Menutup perdagangan antarnegara","Meningkatkan kerja sama perdagangan dan investasi antarnegara anggota","Mengisolasi diri dari dunia luar","Melarang ekspor sumber daya alam"],ans:1,expl:"ASEAN mendorong kerja sama ekonomi antar negara anggota melalui perdagangan bebas, investasi bersama, dan berbagai kesepakatan ekonomi untuk meningkatkan kesejahteraan bersama."},
+    {q:"Kelangkaan sumber daya mengharuskan masyarakat untuk ...",opts:["Membuang barang yang rusak","Menghemat dan memilih penggunaan yang tepat","Membeli barang tanpa pertimbangan","Menghindari kegiatan produksi"],ans:1,expl:"Kelangkaan mendorong timbulnya pilihan ekonomi. Masyarakat harus bijak menggunakan sumber daya yang terbatas, menghemat, dan memprioritaskan kebutuhan yang paling penting."},
+    {q:"Suatu barang memiliki nilai guna tinggi jika ...",opts:["Diproduksi oleh negara asing","Hanya dapat digunakan sekali","Memenuhi kebutuhan secara maksimal","Tidak laku di pasar"],ans:2,expl:"Nilai guna (utility) suatu barang ditentukan oleh kemampuannya memenuhi kebutuhan. Semakin bisa memenuhi kebutuhan, semakin tinggi nilai gunanya."},
+    {q:"Uang berfungsi sebagai satuan hitung, artinya ...",opts:["Digunakan hanya untuk menabung","Digunakan untuk menilai dan membandingkan harga barang","Digunakan sebagai simbol kekuasaan","Hanya berlaku di satu wilayah"],ans:1,expl:"Sebagai satuan hitung (standar nilai), uang digunakan untuk mengukur dan membandingkan nilai berbagai barang dan jasa, sehingga lebih mudah menentukan harga."},
+    {q:"Jika Indonesia mengekspor produk kopi ke luar negeri, yang akan terjadi adalah ...",opts:["Pendapatan negara bertambah dan petani kopi mendapat penghasilan","Semua petani kopi menjadi miskin","Harga kopi di dalam negeri tidak terpengaruh","Negara mengalami kerugian"],ans:0,expl:"Ekspor kopi memasukkan devisa ke negara, meningkatkan pendapatan petani dan pengusaha kopi, serta memperluas pasar bagi produk pertanian Indonesia."},
+    {q:"Perusahaan, rumah tangga, dan pemerintah termasuk dalam ...",opts:["Konsumen global","Pelaku ekonomi","Tenaga kerja asing","Organisasi budaya"],ans:1,expl:"Pelaku ekonomi adalah semua pihak yang terlibat dalam kegiatan ekonomi: rumah tangga konsumen, rumah tangga produsen (perusahaan), pemerintah, dan masyarakat luar negeri."},
+    {q:"Ekonomi maritim di Indonesia sangat potensial karena ...",opts:["Indonesia memiliki wilayah laut yang sangat luas dan kaya sumber daya laut","Indonesia hanya mengandalkan hasil pertanian","Indonesia tidak memiliki pelabuhan internasional","Laut Indonesia selalu kosong dari ikan"],ans:0,expl:"Indonesia memiliki luas laut sekitar 5,8 juta km² dengan kekayaan ikan, terumbu karang, dan potensi energi laut yang luar biasa, menjadikannya negara maritim terbesar di dunia."}
+  ],
+
+  3: [
+    {q:"Bukti kehidupan awal masyarakat Indonesia ditunjukkan oleh ...",opts:["Candi Borobudur","Prasasti Yupa","Senjata logam dan lukisan gua","Istana kerajaan"],ans:2,expl:"Lukisan gua dan senjata logam merupakan peninggalan prasejarah (sebelum ada tulisan). Sementara Candi Borobudur dan Prasasti Yupa merupakan peninggalan masa Hindu-Buddha."},
+    {q:"Kerajaan Hindu-Buddha seperti Sriwijaya dan Majapahit memiliki sistem pemerintahan yang teratur. Hal ini menunjukkan bahwa ...",opts:["Budaya nenek moyang bersifat acak","Indonesia belum mengenal organisasi sosial","Sudah ada struktur kekuasaan yang rapi","Semua masyarakat hidup berpindah-pindah"],ans:2,expl:"Adanya kerajaan dengan raja, menteri, dan birokrasi menunjukkan bahwa masyarakat Indonesia sudah mengenal sistem pemerintahan yang terorganisir jauh sebelum kemerdekaan."},
+    {q:"Masuknya Islam ke Indonesia membawa pengaruh besar dalam ...",opts:["Bentuk senjata perang","Gaya hidup nomaden","Pendidikan dan sistem pemerintahan","Perkembangan kerajaan Hindu"],ans:2,expl:"Islam membawa tradisi baru dalam pendidikan (pesantren), sistem pemerintahan (kesultanan), arsitektur (masjid), seni (kaligrafi, gamelan), dan berbagai aspek kehidupan masyarakat."},
+    {q:"Penjajah Eropa datang ke Indonesia terutama karena tertarik pada ...",opts:["Keindahan alamnya","Keanekaragaman budayanya","Kekayaan rempah-rempah","Teknologi maju di Indonesia"],ans:2,expl:"Rempah-rempah seperti lada, cengkih, dan pala sangat berharga di Eropa. Inilah yang mendorong bangsa-bangsa Eropa berlomba mencari jalur ke Asia dan menjajah Indonesia."},
+    {q:"Salah satu bentuk perlawanan rakyat terhadap penjajah yang bersifat lokal dan spontan adalah ...",opts:["Proklamasi Kemerdekaan","Perang Diponegoro","Konferensi Meja Bundar","Sumpah Pemuda"],ans:1,expl:"Perang Diponegoro (1825-1830) dipimpin Pangeran Diponegoro di Jawa Tengah merupakan perlawanan bersenjata yang bersifat lokal. Berbeda dengan proklamasi yang merupakan perjuangan nasional."},
+    {q:"Kemerdekaan Indonesia diproklamasikan pada tanggal 17 Agustus 1945, tetapi perjuangan belum selesai karena ...",opts:["Negara lain segera mengakui kemerdekaan","Indonesia langsung menjadi negara maju","Masih ada ancaman militer dari pihak asing","Semua penjajah segera meninggalkan Indonesia"],ans:2,expl:"Setelah proklamasi, Belanda tidak mengakui kemerdekaan dan kembali ingin menjajah. Terjadi berbagai agresi militer dan perjuangan diplomasi hingga pengakuan kedaulatan pada 1949."},
+    {q:"Tokoh nasional seperti Ki Hajar Dewantara dikenal karena jasanya dalam ...",opts:["Pendidikan dan perjuangan kemerdekaan","Perdagangan dan ekonomi global","Pelayaran dan penjelajahan dunia","Perlawanan terhadap Islam"],ans:0,expl:"Ki Hajar Dewantara mendirikan Taman Siswa (1922) untuk memberikan pendidikan kepada rakyat pribumi. Semboyannya Ing Ngarso Sung Tulodho, Ing Madyo Mangun Karso, Tut Wuri Handayani menjadi dasar pendidikan nasional."},
+    {q:"Peristiwa Sumpah Pemuda terjadi pada tahun ...",opts:["1928","1945","1908","1942"],ans:0,expl:"Sumpah Pemuda 28 Oktober 1928 merupakan ikrar pemuda Indonesia: satu tanah air, satu bangsa, satu bahasa — Indonesia. Ini menjadi tonggak penting persatuan bangsa."},
+    {q:"Isi dari Sumpah Pemuda adalah ...",opts:["Mengakui satu tanah air, satu bangsa, dan satu bahasa","Menyebarkan agama ke seluruh Indonesia","Menjalin kerja sama dengan penjajah","Mendirikan negara federal"],ans:0,expl:"Sumpah Pemuda 1928 berisi ikrar: bertumpah darah satu tanah air Indonesia, berbangsa satu bangsa Indonesia, dan menjunjung bahasa persatuan bahasa Indonesia."},
+    {q:"Perlawanan rakyat Aceh terhadap penjajah Belanda dipimpin oleh ...",opts:["Sultan Hasanuddin","Cut Nyak Dien","Pangeran Diponegoro","Tuanku Imam Bonjol"],ans:1,expl:"Cut Nyak Dien adalah pahlawan wanita dari Aceh yang memimpin perlawanan terhadap Belanda setelah suaminya Teuku Umar gugur. Sultan Hasanuddin memimpin perlawanan di Makassar."},
+    {q:"Tujuan utama pergerakan nasional Indonesia adalah ...",opts:["Meningkatkan kesejahteraan penjajah","Mendapatkan kemerdekaan dari penjajah","Menyebarkan agama penjajah","Menjalin kerja sama dengan penjajah"],ans:1,expl:"Pergerakan nasional yang dimulai dengan berdirinya Budi Utomo (1908) bertujuan untuk meningkatkan kesadaran kebangsaan dan memperjuangkan kemerdekaan Indonesia dari penjajahan."},
+    {q:"Salah satu tokoh pergerakan nasional yang mendirikan Muhammadiyah adalah ...",opts:["Haji Agus Salim","KH. Ahmad Dahlan","Soekarno","Hatta"],ans:1,expl:"KH. Ahmad Dahlan mendirikan Muhammadiyah pada 18 November 1912 di Yogyakarta. Organisasi ini bergerak di bidang pendidikan, kesehatan, dan dakwah Islam untuk memajukan masyarakat."},
+    {q:"Tokoh yang memproklamasikan kemerdekaan Indonesia adalah ...",opts:["Soekarno dan Hatta","Soekarno dan Sjahrir","Hatta dan Sjahrir","Soekarno dan Tan Malaka"],ans:0,expl:"Proklamasi Kemerdekaan Indonesia pada 17 Agustus 1945 dibacakan oleh Ir. Soekarno dan dihadiri Drs. Mohammad Hatta. Keduanya kemudian menjadi Presiden dan Wakil Presiden pertama RI."},
+    {q:"Organisasi pergerakan nasional pertama di Indonesia adalah ...",opts:["Sarekat Islam","Budi Utomo","PNI","Muhammadiyah"],ans:1,expl:"Budi Utomo didirikan tanggal 20 Mei 1908 oleh Dr. Soetomo dan para pelajar STOVIA Jakarta. Ini dianggap sebagai organisasi pergerakan nasional pertama, sehingga 20 Mei diperingati sebagai Hari Kebangkitan Nasional."},
+    {q:"Salah satu dampak positif dari penjajahan adalah ...",opts:["Penderitaan rakyat","Pengenalan teknologi dan pendidikan","Eksploitasi sumber daya alam","Penindasan budaya lokal"],ans:1,expl:"Meskipun penuh penderitaan, penjajahan secara tidak langsung memperkenalkan sistem pendidikan modern, teknologi, dan infrastruktur (jalan, rel kereta). Hal ini menjadi modal awal pembangunan setelah merdeka."}
+  ],
+
+  4: [
+    {q:"Seorang siswa ingin mengetahui penyebab banjir di desanya. Langkah awal yang seharusnya ia lakukan adalah ...",opts:["Mencari kesimpulan sementara","Mengumpulkan data dari internet","Menyusun pertanyaan penelitian","Menyebarkan kuesioner ke warga"],ans:2,expl:"Dalam metode ilmiah, langkah pertama adalah merumuskan masalah atau pertanyaan penelitian. Sebelum mengumpulkan data atau membuat hipotesis, kita harus tahu dulu apa yang ingin kita teliti."},
+    {q:"Dalam mengamati perubahan musim, seorang peneliti membuat catatan harian suhu dan curah hujan selama 6 bulan. Kegiatan ini termasuk tahap ...",opts:["Eksperimen","Observasi","Evaluasi","Hipotesis"],ans:1,expl:"Observasi adalah kegiatan pengamatan dan pencatatan data secara sistematis. Mencatat suhu dan curah hujan setiap hari selama berbulan-bulan adalah contoh observasi ilmiah."},
+    {q:"Jika hasil pengamatan berbeda dengan hipotesis yang dibuat, langkah ilmiah yang harus dilakukan adalah ...",opts:["Mengabaikan hasil pengamatan","Memperbaiki hipotesis atau mengulang pengamatan","Mengubah data supaya sesuai hipotesis","Menyerah dan menghentikan penelitian"],ans:1,expl:"Dalam metode ilmiah, data hasil pengamatan lebih dipercaya daripada hipotesis. Jika tidak sesuai, hipotesis harus direvisi atau pengamatan diulangi dengan lebih teliti."},
+    {q:"Salah satu tujuan penting dari metode ilmiah adalah ...",opts:["Menghindari kerja kelompok","Menebak hasil secara acak","Menjelaskan gejala secara logis dan sistematis","Mengulang peristiwa sosial"],ans:2,expl:"Metode ilmiah bertujuan untuk menghasilkan pengetahuan yang dapat dipercaya, logis, sistematis, dan dapat diuji kebenarannya oleh orang lain."},
+    {q:"Rino mencatat suhu udara di pagi, siang, dan malam selama satu minggu untuk melihat pola perubahan cuaca. Ia sedang melakukan ...",opts:["Eksperimen","Penelitian sosial","Observasi ilmiah","Simulasi"],ans:2,expl:"Mencatat perubahan suhu secara berkala dan sistematis untuk mencari pola adalah kegiatan observasi ilmiah. Berbeda dengan eksperimen yang mengubah variabel untuk melihat pengaruhnya."},
+    {q:"Jika seorang peneliti ingin membuktikan apakah jenis tanah mempengaruhi pertumbuhan tanaman, maka variabel yang harus diubah adalah ...",opts:["Jenis pupuk","Jenis tanaman","Jenis tanah","Lama penyiraman"],ans:2,expl:"Variabel bebas adalah variabel yang sengaja diubah untuk dilihat pengaruhnya. Karena ingin menguji pengaruh jenis tanah, maka jenis tanahlah yang harus divariasikan, sedangkan pupuk, tanaman, dan penyiraman harus sama."},
+    {q:"Dalam penelitian ilmiah, data yang dikumpulkan harus ...",opts:["Jujur, tepat, dan dapat dipertanggungjawabkan","Sesuai keinginan peneliti meskipun tidak benar","Diubah agar sesuai dengan teori yang ada","Tidak perlu dicatat dengan rapi"],ans:0,expl:"Data ilmiah harus jujur, akurat, dan dapat dipertanggungjawabkan agar kesimpulan yang dihasilkan valid dan dipercaya. Memanipulasi data adalah pelanggaran etika ilmiah yang serius."},
+    {q:"Seorang siswa ingin mengetahui hubungan antara intensitas hujan dan pertumbuhan tanaman di sekitar rumahnya. Langkah awal yang harus dilakukan siswa tersebut adalah ...",opts:["Membuat hipotesis tentang hubungan intensitas hujan dan pertumbuhan tanaman","Mengukur tinggi tanaman secara langsung","Membeli alat pengukur hujan dari toko","Menebak apakah hujan memengaruhi tanaman atau tidak"],ans:0,expl:"Langkah pertama metode ilmiah adalah merumuskan hipotesis (dugaan sementara). Hipotesis dirumuskan berdasarkan pengamatan awal sebelum melakukan pengumpulan data lebih lanjut."},
+    {q:"Dalam melakukan penelitian tentang kebiasaan masyarakat menggunakan air bersih, siswa diminta mengumpulkan data dengan cara yang tepat adalah ...",opts:["Membaca buku tentang air bersih saja","Melakukan wawancara langsung dengan warga setempat","Membuat kesimpulan tanpa data","Menebak perilaku warga tanpa bertanya"],ans:1,expl:"Untuk penelitian sosial tentang kebiasaan masyarakat, cara paling tepat adalah wawancara langsung atau survei lapangan untuk mendapatkan data primer yang akurat dari sumbernya."},
+    {q:"Seorang siswa ingin mengetahui apakah jenis pupuk memengaruhi pertumbuhan tanaman, maka variabel bebas dalam eksperimennya adalah ...",opts:["Tinggi tanaman","Jumlah daun","Jenis pupuk","Lama penyiraman"],ans:2,expl:"Variabel bebas (independent variable) adalah yang sengaja diubah oleh peneliti untuk melihat pengaruhnya terhadap variabel terikat. Di sini jenis pupuk diubah-ubah, sementara tinggi tanaman dan jumlah daun adalah variabel terikat yang diamati hasilnya."}
+  ]
+};
+
+// Mix set
+SETS[5] = [];
+const allQ = [...SETS[0],...SETS[1],...SETS[2],...SETS[3],...SETS[4]];
+const shuffled = allQ.sort(()=>Math.random()-0.5).slice(0,20);
+SETS[5] = shuffled;
+
+let currentSet = 0;
+let currentQ = 0;
+let answers = [];
+let timerInterval = null;
+let seconds = 0;
+let answered = [];
+
+function startSet(idx) {
+  currentSet = idx;
+  currentQ = 0;
+  answers = new Array(SETS[idx].length).fill(null);
+  answered = new Array(SETS[idx].length).fill(false);
+  seconds = 0;
+  document.getElementById('menuScreen').style.display = 'none';
+  document.getElementById('scoreScreen').style.display = 'none';
+  document.getElementById('quizScreen').style.display = 'block';
+  document.getElementById('quizTitle').textContent = SETS.names[idx];
+  startTimer();
+  renderQuestion();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    seconds++;
+    const m = Math.floor(seconds/60).toString().padStart(2,'0');
+    const s = (seconds%60).toString().padStart(2,'0');
+    const el = document.getElementById('timer');
+    el.textContent = `⏱ ${m}:${s}`;
+    el.className = 'timer' + (seconds > 1800 ? ' warning' : '');
+  }, 1000);
+}
+
+function renderQuestion() {
+  const qs = SETS[currentSet];
+  const q = qs[currentQ];
+  const total = qs.length;
+  document.getElementById('quizProgress').textContent = `Soal ${currentQ+1} dari ${total}`;
+  document.getElementById('progressFill').style.width = ((currentQ+1)/total*100)+'%';
+  document.getElementById('btnBack').disabled = currentQ === 0;
+  document.getElementById('btnNext').textContent = currentQ === total-1 ? 'Selesai ✓' : 'Selanjutnya →';
+
+  const opts = ['A','B','C','D'];
+  let optHTML = q.opts.map((o,i) => {
+    let cls = 'option';
+    if(answered[currentQ]) {
+      cls += ' disabled';
+      if(i === q.ans) cls += ' correct';
+      else if(answers[currentQ] === i) cls += ' wrong';
+    } else if(answers[currentQ] === i) cls += ' selected';
+    return `<div class="${cls}" onclick="selectOpt(${i})"><span class="opt-label">${opts[i]}.</span><span>${o}</span></div>`;
+  }).join('');
+
+  let explHTML = '';
+  if(answered[currentQ]) {
+    const isRight = answers[currentQ] === q.ans;
+    explHTML = `<div class="explanation show">
+      ${isRight ? '✅ <strong>Benar!</strong>' : '❌ <strong>Jawaban kamu salah.</strong> Jawaban yang benar: <strong>${opts[q.ans]}. ${q.opts[q.ans]}</strong>'}<br><br>
+      💡 <strong>Penjelasan:</strong> ${q.expl}
+    </div>`;
+  }
+
+  document.getElementById('questionArea').innerHTML = `
+    <div class="question-card">
+      <div class="question-num">Soal ${currentQ+1}</div>
+      <div class="question-text">${q.text || q.q}</div>
+      <div class="options">${optHTML}</div>
+      ${explHTML}
+    </div>`;
+}
+
+function selectOpt(i) {
+  if(answered[currentQ]) return;
+  answers[currentQ] = i;
+  answered[currentQ] = true;
+  renderQuestion();
+}
+
+function goNext() {
+  const qs = SETS[currentSet];
+  if(!answered[currentQ]) {
+    const card = document.querySelector('.question-card');
+    card.style.border = '2px solid #ef4444';
+    setTimeout(()=>card.style.border='',1000);
+    return;
+  }
+  if(currentQ < qs.length-1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    showScore();
+  }
+}
+
+function goBack() {
+  if(currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+function showScore() {
+  clearInterval(timerInterval);
+  const qs = SETS[currentSet];
+  let correct = 0;
+  qs.forEach((q,i) => { if(answers[i] === q.ans) correct++; });
+  const pct = Math.round(correct/qs.length*100);
+  const m = Math.floor(seconds/60);
+  const s = seconds%60;
+
+  document.getElementById('quizScreen').style.display = 'none';
+  document.getElementById('scoreScreen').style.display = 'block';
+  document.getElementById('reviewSection').style.display = 'none';
+
+  let emoji = pct >= 80 ? '🏆' : pct >= 60 ? '😊' : pct >= 40 ? '😅' : '💪';
+  let grade, gradeCls, msg;
+  if(pct >= 85) { grade='Luar Biasa!'; gradeCls='grade-a'; msg='Kamu siap OSN! Pertahankan!'; }
+  else if(pct >= 70) { grade='Bagus!'; gradeCls='grade-b'; msg='Tinggal sedikit lagi sempurna!'; }
+  else if(pct >= 55) { grade='Cukup Baik'; gradeCls='grade-c'; msg='Pelajari lagi soal yang salah ya!'; }
+  else { grade='Ayo Semangat!'; gradeCls='grade-d'; msg='Ulangi lagi, kamu pasti bisa!'; }
+
+  document.getElementById('scoreEmoji').textContent = emoji;
+  document.getElementById('scoreBig').textContent = pct+'%';
+  document.getElementById('scoreLabel').textContent = `${correct} dari ${qs.length} soal benar`;
+  document.getElementById('scoreGrade').className = 'score-grade '+gradeCls;
+  document.getElementById('scoreGrade').textContent = grade;
+  document.getElementById('scoreDetail').innerHTML = `${msg}<br><span style="color:#6b7280;font-size:13px">Waktu: ${m}m ${s}s</span>`;
+}
+
+function showReview() {
+  const qs = SETS[currentSet];
+  const opts = ['A','B','C','D'];
+  let html = '<h3 style="font-size:16px;font-weight:700;margin-bottom:12px;color:#111827">📋 Pembahasan Lengkap</h3>';
+  qs.forEach((q,i) => {
+    const isRight = answers[i] === q.ans;
+    html += `<div class="review-item ${isRight?'right':'wrong'}">
+      <span class="review-badge ${isRight?'badge-right':'badge-wrong'}">${isRight?'✓ Benar':'✗ Salah'}</span>
+      <div style="font-size:14px;font-weight:600;color:#111827;margin-bottom:6px">Soal ${i+1}: ${q.text||q.q}</div>
+      ${!isRight ? `<div style="font-size:13px;color:#991b1b;margin-bottom:4px">Jawabanmu: ${answers[i]!==null?opts[answers[i]]+'. '+q.opts[answers[i]]:'Tidak dijawab'}</div>` : ''}
+      <div style="font-size:13px;color:#166534;margin-bottom:6px">Jawaban benar: ${opts[q.ans]}. ${q.opts[q.ans]}</div>
+      <div style="font-size:13px;color:#374151;background:#f9fafb;padding:8px;border-radius:6px">💡 ${q.expl}</div>
+    </div>`;
+  });
+  document.getElementById('reviewSection').innerHTML = html;
+  document.getElementById('reviewSection').style.display = 'block';
+  document.getElementById('reviewSection').scrollIntoView({behavior:'smooth'});
+}
+
+function backToMenu() {
+  clearInterval(timerInterval);
+  document.getElementById('scoreScreen').style.display = 'none';
+  document.getElementById('quizScreen').style.display = 'none';
+  document.getElementById('menuScreen').style.display = 'block';
+  // Regenerate mix set
+  const allQ = [...SETS[0],...SETS[1],...SETS[2],...SETS[3],...SETS[4]];
+  SETS[5] = allQ.sort(()=>Math.random()-0.5).slice(0,20);
+}
+</script>
+</body>
+</html>
